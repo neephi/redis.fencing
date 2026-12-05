@@ -1,6 +1,6 @@
 allprojects {
     group = "io.github.neephi"
-    version = "1.0.3"
+    version = "1.0.4"
 
     repositories {
         mavenCentral()
