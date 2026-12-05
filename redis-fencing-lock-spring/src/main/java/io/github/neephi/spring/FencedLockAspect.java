@@ -17,6 +17,7 @@ import java.lang.reflect.Method;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/** Applies {@link FencedLock} by acquiring the resource before invoking the annotated method. */
 @Aspect
 public final class FencedLockAspect {
     private final FencedLockManager lockManager;
@@ -24,10 +25,23 @@ public final class FencedLockAspect {
     private final DefaultParameterNameDiscoverer parameterNameDiscoverer = new DefaultParameterNameDiscoverer();
     private static final Pattern VARIABLE = Pattern.compile("#([A-Za-z_$][A-Za-z0-9_$]*)");
 
+    /**
+     * Creates the aspect with the manager used to acquire method locks.
+     *
+     * @param lockManager manager used to acquire and release locks
+     */
     public FencedLockAspect(FencedLockManager lockManager) {
         this.lockManager = lockManager;
     }
 
+    /**
+     * Acquires the annotated resource, invokes the method, and releases the lock when invocation completes.
+     *
+     * @param joinPoint invocation being intercepted
+     * @param fencedLock annotation that describes the resource expression
+     * @return the intercepted method's result
+     * @throws Throwable if the intercepted method or invocation chain throws
+     */
     @Around("@annotation(fencedLock)")
     public Object acquireAndInvoke(ProceedingJoinPoint joinPoint, FencedLock fencedLock) throws Throwable {
         Method method = ((MethodSignature) joinPoint.getSignature()).getMethod();

@@ -13,6 +13,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+/** Implements fenced lock operations with Redis Functions and optionally renews active leases automatically. */
 public final class RedisFencedLockManager implements FencedLockManager, AutoCloseable {
     private final RedisFunctionExecutor executor;
     private final LockManagerConfig config;
@@ -20,6 +21,12 @@ public final class RedisFencedLockManager implements FencedLockManager, AutoClos
     private final ScheduledExecutorService watchdog;
     private final AtomicBoolean closed = new AtomicBoolean();
 
+    /**
+     * Creates a manager, loading the packaged Redis Function library when necessary.
+     *
+     * @param executor adapter used to execute Redis Functions
+     * @param config lock and watchdog configuration
+     */
     public RedisFencedLockManager(RedisFunctionExecutor executor, LockManagerConfig config) {
         this.executor = Objects.requireNonNull(executor, "executor");
         this.config = Objects.requireNonNull(config, "config");
@@ -208,6 +215,7 @@ public final class RedisFencedLockManager implements FencedLockManager, AutoClos
         Thread.sleep(millis, extraNanos);
     }
 
+    /** Stops the watchdog and releases locks currently tracked by this manager. */
     @Override
     public void close() {
         if (!closed.compareAndSet(false, true)) {

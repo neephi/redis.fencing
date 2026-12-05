@@ -5,13 +5,21 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
+/** Ensures the packaged fencing Redis Function library is loaded on the target server. */
 public final class RedisFunctionInitializer {
+    /** Name of the Redis Function library bundled with this module. */
     public static final String LIBRARY_NAME = "fencing";
     private static final String RESOURCE = "/META-INF/redis/functions/fencing.lua";
 
     private RedisFunctionInitializer() {
     }
 
+    /**
+     * Loads the bundled function library if it is not already present.
+     *
+     * @param executor adapter used to inspect and load Redis Function libraries
+     * @throws IllegalStateException if the bundled library is unavailable or cannot be loaded
+     */
     public static void initialize(RedisFunctionExecutor executor) {
         Objects.requireNonNull(executor, "executor");
         if (executor.functionLibraries().contains(LIBRARY_NAME)) {

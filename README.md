@@ -15,7 +15,7 @@ The Gradle publications use Maven coordinates under `io.github.neephi` and the m
 <dependency>
     <groupId>io.github.neephi</groupId>
     <artifactId>redis-fencing-lock-starter</artifactId>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
 </dependency>
 ```
 

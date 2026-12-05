@@ -17,6 +17,7 @@ import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 
+/** Configures the Redis executor, lock manager, and optional annotation aspect for Spring Boot applications. */
 @AutoConfiguration
 @AutoConfigureAfter(RedisAutoConfiguration.class)
 @ConditionalOnClass(RedisConnectionFactory.class)

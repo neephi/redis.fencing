@@ -13,10 +13,16 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+/** Executes fencing Redis Functions through Spring Data Redis. */
 public final class SpringDataRedisFunctionExecutor implements RedisFunctionExecutor {
     private static final StringRedisSerializer SERIALIZER = new StringRedisSerializer();
     private final RedisTemplate<String, Object> redisTemplate;
 
+    /**
+     * Creates an executor backed by the supplied Redis connection factory.
+     *
+     * @param connectionFactory Spring Data Redis connection factory
+     */
     public SpringDataRedisFunctionExecutor(RedisConnectionFactory connectionFactory) {
         redisTemplate = new RedisTemplate<>();
         redisTemplate.setConnectionFactory(connectionFactory);

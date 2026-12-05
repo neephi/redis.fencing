@@ -5,8 +5,12 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+/** Acquires a Redis fenced lock around a Spring-managed method invocation. */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface FencedLock {
+    /**
+     * @return resource name or a resource template; method parameters can be referenced by name
+     */
     String value();
 }
