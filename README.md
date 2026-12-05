@@ -15,7 +15,7 @@ The Gradle publications use Maven coordinates under `io.github.neephi` and the m
 <dependency>
     <groupId>io.github.neephi</groupId>
     <artifactId>redis-fencing-lock-starter</artifactId>
-    <version>1.0.5</version>
+    <version>1.0.6</version>
 </dependency>
 ```
 
@@ -76,5 +76,57 @@ public void process(Long customerId, long fencingToken) {
 ```
 
 The default `tokenParameterIndex` is `-1`, which preserves method arguments unchanged. Like other Spring AOP annotations, this applies when the method is invoked through the Spring proxy; self-invocation within the same bean does not trigger the aspect. Use `FencedLockManager` directly when application logic needs the full token metadata or lock-management operations.
+
+### Example: inventory reservation
+
+Delegate the locked operation to a separate Spring bean so the call passes through the aspect proxy. The placeholder token is replaced with the token from Redis:
+
+```java
+import io.github.neephi.spring.FencedLock;
+import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+
+@Service
+public class InventoryReservationService {
+    private final LockedInventoryWriter writer;
+
+    public InventoryReservationService(LockedInventoryWriter writer) {
+        this.writer = writer;
+    }
+
+    public void reserve(String sku, int quantity) {
+        writer.reserveUnderLock(sku, quantity, 0L);
+    }
+}
+
+@Component
+public class LockedInventoryWriter {
+    private final InventoryRepository inventory;
+
+    public LockedInventoryWriter(InventoryRepository inventory) {
+        this.inventory = inventory;
+    }
+
+    @FencedLock(value = "inventory:#sku", tokenParameterIndex = 2)
+    public void reserveUnderLock(String sku, int quantity, long fencingToken) {
+        if (inventory.reserveIfTokenIsNewer(sku, quantity, fencingToken) != 1) {
+            throw new IllegalStateException("Reservation was rejected");
+        }
+    }
+}
+```
+
+The protected database must atomically record and compare the highest accepted token. For example, with `last_fencing_token` initialized to `0`, the repository can run:
+
+```sql
+UPDATE inventory
+SET available_quantity = available_quantity - :quantity,
+    last_fencing_token = :fencingToken
+WHERE sku = :sku
+  AND available_quantity >= :quantity
+  AND last_fencing_token < :fencingToken;
+```
+
+If an older worker resumes after its lease expires, this condition rejects its write after a newer token has been accepted. The Redis lock alone cannot prevent stale writes; the protected resource must enforce the token check.
 
 Resources must be non-blank and cannot contain `{` or `}`. Redis keys use `lock:{resource}` and `token:{resource}` so both keys share one Redis Cluster hash slot.
