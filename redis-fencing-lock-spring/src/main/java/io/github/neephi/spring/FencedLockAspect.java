@@ -45,9 +45,29 @@ public final class FencedLockAspect {
     @Around("@annotation(fencedLock)")
     public Object acquireAndInvoke(ProceedingJoinPoint joinPoint, FencedLock fencedLock) throws Throwable {
         Method method = ((MethodSignature) joinPoint.getSignature()).getMethod();
+        int tokenParameterIndex = fencedLock.tokenParameterIndex();
+        validateTokenParameter(method, tokenParameterIndex);
         String resource = evaluateResource(fencedLock.value(), method, joinPoint.getArgs());
         try (io.github.neephi.FencedLock ignored = lockManager.acquire(resource)) {
-            return joinPoint.proceed();
+            if (tokenParameterIndex < 0) {
+                return joinPoint.proceed();
+            }
+            Object[] arguments = joinPoint.getArgs().clone();
+            arguments[tokenParameterIndex] = ignored.token();
+            return joinPoint.proceed(arguments);
+        }
+    }
+
+    private static void validateTokenParameter(Method method, int tokenParameterIndex) {
+        if (tokenParameterIndex == -1) {
+            return;
+        }
+        if (tokenParameterIndex < 0 || tokenParameterIndex >= method.getParameterCount()) {
+            throw new IllegalArgumentException("Fenced lock token parameter index is outside the method parameters");
+        }
+        Class<?> parameterType = method.getParameterTypes()[tokenParameterIndex];
+        if (parameterType != long.class && parameterType != Long.class) {
+            throw new IllegalArgumentException("Fenced lock token parameter must have type long or Long");
         }
     }
 

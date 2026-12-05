@@ -15,7 +15,7 @@ The Gradle publications use Maven coordinates under `io.github.neephi` and the m
 <dependency>
     <groupId>io.github.neephi</groupId>
     <artifactId>redis-fencing-lock-starter</artifactId>
-    <version>1.0.4</version>
+    <version>1.0.5</version>
 </dependency>
 ```
 
@@ -64,17 +64,17 @@ redis-fencing-lock:
   annotation-enabled: true
 ```
 
-Then annotate a Spring-managed method. Resource variables can use the shorthand shown here or standard SpEL template syntax (`#{#customerId}`):
+Then annotate a Spring-managed method. Resource variables can use the shorthand shown here or standard SpEL template syntax (`#{#customerId}`). To pass the acquired fencing token to the method, set `tokenParameterIndex` to the zero-based index of a `long` or `Long` parameter:
 
 ```java
 import io.github.neephi.spring.FencedLock;
 
-@FencedLock("customer:#customerId")
-public void process(Long customerId) {
-    // The lock surrounds this method; fencing-token validation remains application-owned.
+@FencedLock(value = "customer:#customerId", tokenParameterIndex = 1)
+public void process(Long customerId, long fencingToken) {
+    // Apply the token when writing to the protected resource.
 }
 ```
 
-Like other Spring AOP annotations, this applies when the method is invoked through the Spring proxy; self-invocation within the same bean does not trigger the aspect. The annotation does not expose the fencing token to the method, so use `FencedLockManager` directly when application logic needs to read and apply it.
+The default `tokenParameterIndex` is `-1`, which preserves method arguments unchanged. Like other Spring AOP annotations, this applies when the method is invoked through the Spring proxy; self-invocation within the same bean does not trigger the aspect. Use `FencedLockManager` directly when application logic needs the full token metadata or lock-management operations.
 
 Resources must be non-blank and cannot contain `{` or `}`. Redis keys use `lock:{resource}` and `token:{resource}` so both keys share one Redis Cluster hash slot.

@@ -13,4 +13,10 @@ public @interface FencedLock {
      * @return resource name or a resource template; method parameters can be referenced by name
      */
     String value();
+
+    /**
+     * @return zero-based index of the {@code long} or {@link Long} method parameter that receives
+     * the fencing token, or {@code -1} to leave method arguments unchanged
+     */
+    int tokenParameterIndex() default -1;
 }
