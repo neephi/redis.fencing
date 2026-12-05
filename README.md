@@ -15,7 +15,7 @@ The Gradle publications use Maven coordinates under `io.github.neephi` and the m
 <dependency>
     <groupId>io.github.neephi</groupId>
     <artifactId>redis-fencing-lock-starter</artifactId>
-    <version>1.0.2</version>
+    <version>1.0.3</version>
 </dependency>
 ```
 
@@ -57,13 +57,24 @@ manager.acquire("customer:123").use { lock ->
 
 ## Annotation (optional)
 
-Set `redis-fencing-lock.annotation-enabled: true` to activate the Spring aspect. Resource variables can use the shorthand shown here or standard SpEL template syntax (`#{#customerId}`):
+Enable the optional Spring aspect with this configuration:
+
+```yaml
+redis-fencing-lock:
+  annotation-enabled: true
+```
+
+Then annotate a Spring-managed method. Resource variables can use the shorthand shown here or standard SpEL template syntax (`#{#customerId}`):
 
 ```java
-@io.github.neephi.spring.FencedLock("customer:#customerId")
+import io.github.neephi.spring.FencedLock;
+
+@FencedLock("customer:#customerId")
 public void process(Long customerId) {
     // The lock surrounds this method; fencing-token validation remains application-owned.
 }
 ```
+
+Like other Spring AOP annotations, this applies when the method is invoked through the Spring proxy; self-invocation within the same bean does not trigger the aspect. The annotation does not expose the fencing token to the method, so use `FencedLockManager` directly when application logic needs to read and apply it.
 
 Resources must be non-blank and cannot contain `{` or `}`. Redis keys use `lock:{resource}` and `token:{resource}` so both keys share one Redis Cluster hash slot.
