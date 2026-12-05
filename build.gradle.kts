@@ -1,6 +1,6 @@
 allprojects {
     group = "io.github.neephi"
-    version = "1.0.0"
+    version = "1.0.1"
 
     repositories {
         mavenCentral()
@@ -60,11 +60,10 @@ subprojects {
 
         val signingKey = providers.gradleProperty("signingKey").orNull
         if (signingKey != null) {
-            val signingKeyId = providers.gradleProperty("signingKeyId").orNull
             val signingPassword = providers.gradleProperty("signingPassword").orNull
             val publishing = extensions.getByType<org.gradle.api.publish.PublishingExtension>()
             extensions.configure<org.gradle.plugins.signing.SigningExtension> {
-                useInMemoryPgpKeys(signingKeyId, signingKey, signingPassword)
+                useInMemoryPgpKeys(signingKey, signingPassword)
                 sign(publishing.publications)
             }
         }
