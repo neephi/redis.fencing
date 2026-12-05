@@ -1,5 +1,5 @@
 allprojects {
-    group = "io.github.neffee"
+    group = "io.github.neephi"
     version = "1.0.0"
 
     repositories {
@@ -33,7 +33,7 @@ subprojects {
                     pom {
                         name.set("Redis Fencing Lock - ${project.name}")
                         description.set("Redis 7+ distributed fencing lock library (${project.name} module).")
-                        url.set("https://github.com/manonworldrepository/redis.fencing")
+                        url.set("https://github.com/neephi/redis.fencing")
                         licenses {
                             license {
                                 name.set("Apache License, Version 2.0")
@@ -43,15 +43,15 @@ subprojects {
                         }
                         developers {
                             developer {
-                                id.set("neffee")
-                                name.set("neffee")
-                                url.set("https://github.com/neffee")
+                                id.set("neephi")
+                                name.set("neephi")
+                                url.set("https://github.com/neephi")
                             }
                         }
                         scm {
-                            connection.set("scm:git:https://github.com/manonworldrepository/redis.fencing.git")
-                            developerConnection.set("scm:git:ssh://git@github.com/manonworldrepository/redis.fencing.git")
-                            url.set("https://github.com/manonworldrepository/redis.fencing")
+                            connection.set("scm:git:https://github.com/neephi/redis.fencing.git")
+                            developerConnection.set("scm:git:ssh://git@github.com/neephi/redis.fencing.git")
+                            url.set("https://github.com/neephi/redis.fencing")
                         }
                     }
                 }

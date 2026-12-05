@@ -63,9 +63,9 @@ jobs:
           import xml.etree.ElementTree as ET
           from pathlib import Path
 
-          group_id = "io.github.neffee"
+          group_id = "io.github.neephi"
           version = os.environ["RELEASE_VERSION"]
-          repository = Path.home() / ".m2" / "repository" / "io" / "github" / "neffee"
+          repository = Path.home() / ".m2" / "repository" / "io" / "github" / "neephi"
           namespace = {"m": "http://maven.apache.org/POM/4.0.0"}
           modules = {
               "redis-fencing-lock-core": set(),

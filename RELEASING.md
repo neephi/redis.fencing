@@ -1,5 +1,7 @@
 # Releasing
 
+The source repository is `https://github.com/neephi/redis.fencing` (SSH: `git@github.com:neephi/redis.fencing.git`), and the published Maven group is `io.github.neephi`.
+
 Releases are created by pushing a version tag in the form `vX.Y.Z`. Before tagging, update `version` in the root `build.gradle.kts` to the same version; the workflow rejects a tag that does not match it.
 
 Configure these repository Actions secrets before pushing a release tag:

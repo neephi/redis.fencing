@@ -9,17 +9,17 @@ Redis Fencing Lock provides Redis 7+ distributed locks and monotonically increas
 - `redis-fencing-lock-starter`: Spring Boot starter dependencies.
 - `redis-fencing-lock-test`: core behavior tests.
 
-The Gradle publications use Maven coordinates under `io.github.neffee` and the matching artifact IDs. The starter can be added to a Maven application after the artifacts are published to its configured repository:
+The Gradle publications use Maven coordinates under `io.github.neephi` and the matching artifact IDs. The starter can be added to a Maven application after the artifacts are published to its configured repository:
 
 ```xml
 <dependency>
-    <groupId>io.github.neffee</groupId>
+    <groupId>io.github.neephi</groupId>
     <artifactId>redis-fencing-lock-starter</artifactId>
     <version>1.0.0</version>
 </dependency>
 ```
 
-Project repository: <https://github.com/manonworldrepository/redis.fencing>. The project is licensed under Apache-2.0; see `LICENSE`. Published versions are immutable, so release fixes with a new version rather than reusing an existing one.
+Project repository: <https://github.com/neephi/redis.fencing> (SSH: `git@github.com:neephi/redis.fencing.git`). The project is licensed under Apache-2.0; see `LICENSE`. Published versions are immutable, so release fixes with a new version rather than reusing an existing one.
 
 See [`RELEASING.md`](RELEASING.md) for the tagged release process and required GitHub Actions secrets.
 
@@ -60,7 +60,7 @@ manager.acquire("customer:123").use { lock ->
 Set `redis-fencing-lock.annotation-enabled: true` to activate the Spring aspect. Resource variables can use the shorthand shown here or standard SpEL template syntax (`#{#customerId}`):
 
 ```java
-@io.github.neffee.spring.FencedLock("customer:#customerId")
+@io.github.neephi.spring.FencedLock("customer:#customerId")
 public void process(Long customerId) {
     // The lock surrounds this method; fencing-token validation remains application-owned.
 }
