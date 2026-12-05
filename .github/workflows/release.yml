@@ -1,0 +1,136 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify tag matches project version
+        id: version
+        shell: bash
+        run: |
+          PROJECT_VERSION="$(./gradlew -q --console=plain properties | awk -F': ' '$1 == "version" { print $2; exit }')"
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || "$TAG_VERSION" != "$PROJECT_VERSION" ]]; then
+            echo "Release tag $GITHUB_REF_NAME does not match project version $PROJECT_VERSION" >&2
+            exit 1
+          fi
+          echo "value=$PROJECT_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Run tests
+        run: ./gradlew test
+
+      - name: Publish signed artifacts to Maven Local
+        run: |
+          ./gradlew \
+            :redis-fencing-lock-core:publishToMavenLocal \
+            :redis-fencing-lock-spring:publishToMavenLocal \
+            :redis-fencing-lock-starter:publishToMavenLocal
+        env:
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingKeyId: ${{ secrets.SIGNING_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNING_PASSWORD }}
+
+      - name: Validate release artifacts
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          python - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          group_id = "io.github.neffee"
+          version = os.environ["RELEASE_VERSION"]
+          repository = Path.home() / ".m2" / "repository" / "io" / "github" / "neffee"
+          namespace = {"m": "http://maven.apache.org/POM/4.0.0"}
+          modules = {
+              "redis-fencing-lock-core": set(),
+              "redis-fencing-lock-spring": {
+                  (group_id, "redis-fencing-lock-core"),
+                  ("org.springframework", "spring-context"),
+                  ("org.springframework", "spring-expression"),
+                  ("org.springframework.data", "spring-data-redis"),
+                  ("org.springframework.boot", "spring-boot-autoconfigure"),
+                  ("org.aspectj", "aspectjweaver"),
+              },
+              "redis-fencing-lock-starter": {
+                  (group_id, "redis-fencing-lock-spring"),
+                  ("org.springframework.boot", "spring-boot-starter-data-redis"),
+                  ("org.springframework.boot", "spring-boot-starter-aop"),
+              },
+          }
+
+          for artifact_id, expected_dependencies in modules.items():
+              directory = repository / artifact_id / version
+              filename = f"{artifact_id}-{version}"
+              pom = directory / f"{filename}.pom"
+              assert pom.is_file(), f"Missing POM: {pom}"
+              metadata = ET.parse(pom).getroot()
+              assert metadata.findtext("m:groupId", namespaces=namespace) == group_id
+              assert metadata.findtext("m:artifactId", namespaces=namespace) == artifact_id
+              assert metadata.findtext("m:version", namespaces=namespace) == version
+              assert metadata.findtext("m:name", namespaces=namespace)
+              assert metadata.findtext("m:description", namespaces=namespace)
+              assert metadata.findtext("m:url", namespaces=namespace)
+              license_metadata = metadata.find("m:licenses/m:license", namespace)
+              assert license_metadata is not None
+              assert license_metadata.findtext("m:name", namespaces=namespace) == "Apache License, Version 2.0"
+              assert metadata.find("m:developers/m:developer/m:name", namespace) is not None
+              assert metadata.find("m:scm/m:connection", namespace) is not None
+
+              dependencies = {
+                  (
+                      dependency.findtext("m:groupId", namespaces=namespace),
+                      dependency.findtext("m:artifactId", namespaces=namespace),
+                  )
+                  for dependency in metadata.findall("m:dependencies/m:dependency", namespace)
+              }
+              assert expected_dependencies <= dependencies, f"Missing module dependency in {pom}"
+
+              published_files = (
+                  f"{filename}.jar",
+                  f"{filename}-sources.jar",
+                  f"{filename}-javadoc.jar",
+                  f"{filename}.pom",
+              )
+              for published_file in published_files:
+                  artifact = directory / published_file
+                  assert artifact.is_file(), f"Missing publication artifact: {artifact}"
+                  signature = directory / f"{published_file}.asc"
+                  assert signature.is_file(), f"Missing signature: {signature}"
+
+          assert not (repository / "redis-fencing-lock-test" / version).exists(), "Test fixtures must not be published"
+          PY
+
+      - name: Stage user-managed Central deployment
+        run: ./gradlew publishAggregationToCentralPortal
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingKeyId: ${{ secrets.SIGNING_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNING_PASSWORD }}
